@@ -45,6 +45,7 @@ class Whiteboard {
 
         // Text state
         this.textInputs = [];
+        this.snapshot = null;
 
         this.init();
     }
@@ -120,6 +121,14 @@ class Whiteboard {
             this.ctx.moveTo(pos.x, pos.y);
         }
 
+        if (this.currentTool === 'rect' || this.currentTool === 'circle') {
+            // Keep a copy of the canvas so the drag preview can be erased on each move
+            this.snapshot = document.createElement('canvas');
+            this.snapshot.width = this.canvas.width;
+            this.snapshot.height = this.canvas.height;
+            this.snapshot.getContext('2d').drawImage(this.canvas, 0, 0);
+        }
+
         if (this.currentTool === 'text') {
             this.addTextInput(pos.x, pos.y);
         }
@@ -164,10 +173,12 @@ class Whiteboard {
             const pos = this.getMousePos(e);
 
             if (this.currentTool === 'rect' || this.currentTool === 'circle') {
+                this.render();
                 this.drawShape(this.currentTool, this.startX, this.startY, pos.x, pos.y);
             }
         }
 
+        this.snapshot = null;
         this.isDrawing = false;
     }
 
@@ -419,8 +430,12 @@ class Whiteboard {
      * @returns {void}
      */
     render() {
-        // Reserved for future use: could re-render stored shapes or implement layers
-        // Currently, Canvas API handles all rendering directly during draw operations
+        // While a shape is being dragged, restore the canvas as it was at mousedown so the
+        // previous preview is erased. Otherwise the Canvas API draws directly as before.
+        if (this.snapshot) {
+            this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+            this.ctx.drawImage(this.snapshot, 0, 0);
+        }
     }
 
     /**
